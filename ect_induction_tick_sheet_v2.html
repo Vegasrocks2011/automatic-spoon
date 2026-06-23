@@ -1,0 +1,228 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wrap{padding:1rem 0;font-family:var(--font-sans)}
+.controls{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap;align-items:center}
+.controls button{font-size:13px;padding:4px 12px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);cursor:pointer}
+.controls button:hover{background:var(--color-background-secondary)}
+.progress-bar-wrap{flex:1;min-width:120px;background:var(--color-background-secondary);border-radius:4px;height:8px;overflow:hidden;border:0.5px solid var(--color-border-tertiary)}
+.progress-bar-fill{height:100%;background:#1D9E75;transition:width 0.3s;border-radius:4px}
+.progress-label{font-size:12px;color:var(--color-text-secondary);white-space:nowrap}
+.part-header{font-size:15px;font-weight:500;color:var(--color-text-primary);padding:10px 12px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);margin:1rem 0 4px;border-left:3px solid #1D9E75}
+.std-header{font-size:13px;font-weight:500;color:var(--color-text-primary);padding:8px 12px 6px;background:var(--color-background-secondary);border-top:0.5px solid var(--color-border-tertiary);border-bottom:0.5px solid var(--color-border-tertiary)}
+.filter-row{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.filter-btn{font-size:12px;padding:3px 10px;border-radius:20px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer}
+.filter-btn.active{background:#E1F5EE;border-color:#1D9E75;color:#0F6E56}
+.std-row{border-bottom:0.5px solid var(--color-border-tertiary);padding:10px 12px;display:grid;grid-template-columns:52px 1fr 72px 72px;gap:10px;align-items:start}
+.std-row:last-child{border-bottom:none}
+.std-row:hover{background:var(--color-background-secondary)}
+.ref{font-size:13px;font-weight:500;color:var(--color-text-primary);display:flex;align-items:center;gap:5px;padding-top:2px}
+.status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot-done{background:#1D9E75}
+.dot-partial{background:#EF9F27}
+.dot-none{background:var(--color-border-secondary)}
+.desc{font-size:13px;color:var(--color-text-primary);line-height:1.5;padding-top:2px}
+.evidence-input{width:100%;font-size:12px;font-family:var(--font-sans);color:var(--color-text-primary);background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:5px 8px;resize:vertical;min-height:36px;line-height:1.4;margin-top:4px}
+.evidence-input:focus{outline:none;border-color:#1D9E75}
+.evidence-input::placeholder{color:var(--color-text-tertiary)}
+.col-label{font-size:11px;color:var(--color-text-secondary);text-align:center;padding:6px 4px;border-bottom:0.5px solid var(--color-border-tertiary);font-weight:500}
+.col-label.left{text-align:left;padding-left:0}
+.check-cell{display:flex;justify-content:center;padding-top:4px}
+input[type=checkbox]{width:16px;height:16px;cursor:pointer;accent-color:#1D9E75}
+.header-row{display:grid;grid-template-columns:52px 1fr 72px 72px;gap:10px;padding:6px 12px;border-bottom:0.5px solid var(--color-border-tertiary);background:var(--color-background-secondary)}
+.note{font-size:12px;color:var(--color-text-tertiary);margin-top:1rem}
+</style>
+<div class="wrap">
+<h2 class="sr-only">ECT Induction Standards Tick Sheet</h2>
+<div class="controls">
+  <span class="progress-label" id="prog-label">0 / 0 achieved</span>
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="prog-bar" style="width:0%"></div></div>
+  <button onclick="exportCSV()"><i class="ti ti-download" aria-hidden="true"></i> Export CSV</button>
+  <button onclick="clearAll()"><i class="ti ti-refresh" aria-hidden="true"></i> Reset</button>
+</div>
+<div class="filter-row">
+  <span style="font-size:12px;color:var(--color-text-secondary)">Show:</span>
+  <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+  <button class="filter-btn" onclick="setFilter('met',this)">Achieved</button>
+  <button class="filter-btn" onclick="setFilter('evidence',this)">Has evidence</button>
+  <button class="filter-btn" onclick="setFilter('uploaded',this)">Uploaded</button>
+  <button class="filter-btn" onclick="setFilter('none',this)">Not started</button>
+</div>
+<div id="sheet"></div>
+<p class="note"><i class="ti ti-info-circle" aria-hidden="true"></i> Evidence notes save automatically. Tick Achieved when the standard is met; tick Uploaded once evidence is in ECT Manager.</p>
+</div>
+<script>
+const standards = [
+  {part:"Teachers' Standards Part 1: Teaching", std:"Standard 1 – Set high expectations which inspire, motivate and challenge pupils", subs:[
+    {id:"1a",label:"1a",desc:"Establish a safe and stimulating environment for pupils, rooted in mutual respect"},
+    {id:"1b",label:"1b",desc:"Set goals that stretch and challenge pupils of all backgrounds, abilities and dispositions"},
+    {id:"1c",label:"1c",desc:"Demonstrate consistently the positive attitudes, values and behaviour which are expected of pupils"},
+  ]},
+  {part:null,std:"Standard 2 – Promote good progress and outcomes by pupils",subs:[
+    {id:"2a",label:"2a",desc:"Be accountable for pupils' attainment, progress and outcomes"},
+    {id:"2b",label:"2b",desc:"Be aware of pupils' capabilities and prior knowledge, and plan teaching to build on these"},
+    {id:"2c",label:"2c",desc:"Guide pupils to reflect on the progress they have made and their emerging needs"},
+    {id:"2d",label:"2d",desc:"Demonstrate knowledge and understanding of how pupils learn and how this impacts on teaching"},
+  ]},
+  {part:null,std:"Standard 3 – Demonstrate good subject and curriculum knowledge",subs:[
+    {id:"3a",label:"3a",desc:"Have a secure knowledge of relevant subject(s) and curriculum areas, foster and maintain pupils' interest"},
+    {id:"3b",label:"3b",desc:"Demonstrate a critical understanding of developments in the subject and curriculum areas"},
+    {id:"3c",label:"3c",desc:"Demonstrate understanding of and take responsibility for promoting high standards of literacy and articulacy"},
+    {id:"3d",label:"3d",desc:"If teaching early reading, demonstrate a clear understanding of systematic synthetic phonics"},
+    {id:"3e",label:"3e",desc:"If teaching early mathematics, demonstrate a clear understanding of appropriate teaching strategies"},
+  ]},
+  {part:null,std:"Standard 4 – Plan and teach well-structured lessons",subs:[
+    {id:"4a",label:"4a",desc:"Impart knowledge and develop understanding through effective use of lesson time"},
+    {id:"4b",label:"4b",desc:"Promote a love of learning and children's intellectual curiosity"},
+    {id:"4c",label:"4c",desc:"Set homework and plan other out-of-class activities to consolidate and extend knowledge"},
+    {id:"4d",label:"4d",desc:"Reflect systematically on the effectiveness of lessons and approaches to teaching"},
+    {id:"4e",label:"4e",desc:"Contribute to the design and provision of an engaging curriculum within relevant subject area(s)"},
+  ]},
+  {part:null,std:"Standard 5 – Adapt teaching to respond to the strengths and needs of all pupils",subs:[
+    {id:"5a",label:"5a",desc:"Know when and how to differentiate appropriately, using approaches which enable pupils to be taught effectively"},
+    {id:"5b",label:"5b",desc:"Have a secure understanding of how a range of factors can inhibit pupils' ability to learn, and how best to overcome these"},
+    {id:"5c",label:"5c",desc:"Demonstrate awareness of the physical, social and intellectual development of children"},
+    {id:"5d",label:"5d",desc:"Have a clear understanding of the needs of all pupils including SEN, high ability, EAL, and disabilities"},
+  ]},
+  {part:null,std:"Standard 6 – Make accurate and productive use of assessment",subs:[
+    {id:"6a",label:"6a",desc:"Know and understand how to assess the relevant subject and curriculum areas, including statutory assessment requirements"},
+    {id:"6b",label:"6b",desc:"Make use of formative and summative assessment to secure pupils' progress"},
+    {id:"6c",label:"6c",desc:"Use relevant data to monitor progress, set targets, and plan subsequent lessons"},
+    {id:"6d",label:"6d",desc:"Give pupils regular feedback, both orally and through accurate marking"},
+  ]},
+  {part:null,std:"Standard 7 – Manage behaviour effectively to ensure a good and safe learning environment",subs:[
+    {id:"7a",label:"7a",desc:"Have clear rules and routines for behaviour in classrooms, and take responsibility for promoting good behaviour"},
+    {id:"7b",label:"7b",desc:"Have high expectations of behaviour, and establish a framework for discipline using praise, sanctions and rewards"},
+    {id:"7c",label:"7c",desc:"Manage classes effectively, using approaches appropriate to pupils' needs"},
+    {id:"7d",label:"7d",desc:"Maintain good relationships with pupils, exercise appropriate authority, and act decisively when necessary"},
+  ]},
+  {part:null,std:"Standard 8 – Fulfil wider professional responsibilities",subs:[
+    {id:"8a",label:"8a",desc:"Make a positive contribution to the wider life and ethos of the school"},
+    {id:"8b",label:"8b",desc:"Develop effective professional relationships with colleagues, knowing how and when to draw on advice and specialist support"},
+    {id:"8c",label:"8c",desc:"Deploy support staff effectively"},
+    {id:"8d",label:"8d",desc:"Take responsibility for improving teaching through appropriate professional development"},
+    {id:"8e",label:"8e",desc:"Communicate effectively with parents with regard to pupils' achievements and well-being"},
+  ]},
+  {part:"Teachers' Standards Part 2: Personal and Professional Conduct",std:"Part 2a – Ethics, behaviour and safeguarding",subs:[
+    {id:"p2a",label:"2a",desc:"Uphold public trust in the profession and maintain high standards of ethics and behaviour, within and outside school"},
+  ]},
+  {part:null,std:"Part 2b – Attendance, punctuality and professional conduct",subs:[
+    {id:"p2b",label:"2b",desc:"Have proper and professional regard to the ethos, policies and practices of the school; maintain high standards in own attendance and punctuality"},
+  ]},
+];
+
+let state={};
+standards.forEach(s=>s.subs.forEach(sub=>{
+  state[sub.id]={achieved:false,evidence:'',uploaded:false};
+}));
+
+function save(){try{localStorage.setItem('ect_v2',JSON.stringify(state))}catch(e){}}
+function load(){try{const d=localStorage.getItem('ect_v2');if(d){const p=JSON.parse(d);Object.keys(p).forEach(k=>{if(state[k])state[k]=p[k]})}}catch(e){}}
+load();
+
+let filter='all';
+
+function setFilter(f,el){
+  filter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function getStatus(id){
+  const s=state[id];
+  if(s.achieved&&s.uploaded)return 'done';
+  if(s.achieved||s.evidence.trim()||s.uploaded)return 'partial';
+  return 'none';
+}
+
+function matchesFilter(id){
+  if(filter==='all')return true;
+  const st=getStatus(id);
+  const s=state[id];
+  if(filter==='met')return s.achieved;
+  if(filter==='evidence')return s.evidence.trim().length>0;
+  if(filter==='uploaded')return s.uploaded;
+  if(filter==='none')return st==='none';
+  return true;
+}
+
+function updateProgress(){
+  let total=0,met=0;
+  standards.forEach(s=>s.subs.forEach(sub=>{total++;if(state[sub.id].achieved)met++;}));
+  document.getElementById('prog-label').textContent=`${met} / ${total} achieved`;
+  document.getElementById('prog-bar').style.width=`${total?Math.round(met/total*100):0}%`;
+}
+
+function toggleCheck(id,field){
+  state[id][field]=!state[id][field];
+  save();
+  const dot=document.getElementById('dot-'+id);
+  const st=getStatus(id);
+  dot.className='status-dot '+(st==='done'?'dot-done':st==='partial'?'dot-partial':'dot-none');
+  updateProgress();
+}
+
+function updateEvidence(id,val){
+  state[id].evidence=val;
+  save();
+  const dot=document.getElementById('dot-'+id);
+  const st=getStatus(id);
+  dot.className='status-dot '+(st==='done'?'dot-done':st==='partial'?'dot-partial':'dot-none');
+}
+
+function clearAll(){
+  if(confirm('Reset everything?')){
+    standards.forEach(s=>s.subs.forEach(sub=>{state[sub.id]={achieved:false,evidence:'',uploaded:false}}));
+    save();render();
+  }
+}
+
+function render(){
+  updateProgress();
+  const sheet=document.getElementById('sheet');
+  let html='';
+  let lastPart=null;
+  standards.forEach(s=>{
+    const visibleSubs=s.subs.filter(sub=>matchesFilter(sub.id));
+    if(!visibleSubs.length)return;
+    if(s.part&&s.part!==lastPart){
+      html+=`<div class="part-header">${s.part}</div>`;
+      lastPart=s.part;
+    }
+    html+=`<div class="std-header">${s.std}</div>`;
+    html+=`<div class="header-row"><span class="col-label left">Ref</span><span class="col-label left">Sub-standard &amp; evidence</span><span class="col-label">Achieved</span><span class="col-label">Uploaded</span></div>`;
+    visibleSubs.forEach(sub=>{
+      const st=state[sub.id];
+      const status=getStatus(sub.id);
+      const dotClass=status==='done'?'dot-done':status==='partial'?'dot-partial':'dot-none';
+      html+=`<div class="std-row">
+        <div class="ref"><span class="status-dot ${dotClass}" id="dot-${sub.id}"></span>${sub.label}</div>
+        <div>
+          <div class="desc">${sub.desc}</div>
+          <textarea class="evidence-input" placeholder="Evidence, e.g. lesson plan 14/10, class data tracker, observation notes..." aria-label="Evidence for ${sub.id}" oninput="updateEvidence('${sub.id}',this.value)">${st.evidence}</textarea>
+        </div>
+        <div class="check-cell"><input type="checkbox" aria-label="Achieved ${sub.id}" ${st.achieved?'checked':''} onchange="toggleCheck('${sub.id}','achieved')"></div>
+        <div class="check-cell"><input type="checkbox" aria-label="Uploaded ${sub.id}" ${st.uploaded?'checked':''} onchange="toggleCheck('${sub.id}','uploaded')"></div>
+      </div>`;
+    });
+  });
+  if(!html)html=`<p style="color:var(--color-text-secondary);padding:2rem;text-align:center">No standards match this filter.</p>`;
+  sheet.innerHTML=html;
+}
+
+function exportCSV(){
+  const rows=[['Ref','Sub-standard','Evidence','Achieved','Uploaded']];
+  standards.forEach(s=>s.subs.forEach(sub=>{
+    const st=state[sub.id];
+    rows.push([sub.label,sub.desc,st.evidence,st.achieved?'Yes':'No',st.uploaded?'Yes':'No']);
+  }));
+  const csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='ECT_Induction_Standards.csv';
+  a.click();
+}
+
+render();
+</script>
